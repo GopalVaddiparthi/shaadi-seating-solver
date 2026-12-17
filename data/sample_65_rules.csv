@@ -1,0 +1,66 @@
+type,guest_a,guest_b,target_zone,weight,reason
+MUST_SIT_TOGETHER,G001,G002,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G003,G004,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G005,G006,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G007,G008,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G009,G010,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G011,G012,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G013,G014,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G015,G016,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G017,G018,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G019,G020,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G021,G022,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G023,G024,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G025,G026,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G027,G028,,10.0,Couple / nuclear family pair
+MUST_SIT_TOGETHER,G029,G030,,10.0,Couple / nuclear family pair
+MUST_SEPARATE,G031,G032,,10.0,Rival / conflict pair
+MUST_SEPARATE,G033,G034,,10.0,Rival / conflict pair
+MUST_SEPARATE,G035,G036,,10.0,Rival / conflict pair
+MUST_SEPARATE,G037,G038,,10.0,Rival / conflict pair
+MUST_SEPARATE,G039,G040,,10.0,Rival / conflict pair
+MUST_SEPARATE,G041,G042,,10.0,Rival / conflict pair
+MUST_SEPARATE,G043,G044,,10.0,Rival / conflict pair
+MUST_SEPARATE,G045,G046,,10.0,Rival / conflict pair
+MUST_SEPARATE,G047,G048,,10.0,Rival / conflict pair
+MUST_SEPARATE,G049,G050,,10.0,Rival / conflict pair
+MUST_SEPARATE,G051,G052,,10.0,Rival / conflict pair
+MUST_SEPARATE,G053,G054,,10.0,Rival / conflict pair
+MUST_SEPARATE,G055,G056,,10.0,Rival / conflict pair
+MUST_SEPARATE,G057,G058,,10.0,Rival / conflict pair
+MUST_SEPARATE,G059,G060,,10.0,Rival / conflict pair
+MUST_BE_IN_ZONE,G061,,buffet,10.0,Elder requires Buffet Zone
+MUST_BE_IN_ZONE,G062,,buffet,10.0,Elder requires Buffet Zone
+MUST_BE_IN_ZONE,G063,,buffet,10.0,Elder requires Buffet Zone
+MUST_BE_IN_ZONE,G064,,buffet,10.0,Elder requires Buffet Zone
+MUST_BE_IN_ZONE,G065,,buffet,10.0,Elder requires Buffet Zone
+MUST_BE_IN_ZONE,G066,,mandap,10.0,VIP requires Mandap Zone
+MUST_BE_IN_ZONE,G067,,mandap,10.0,VIP requires Mandap Zone
+MUST_BE_IN_ZONE,G068,,mandap,10.0,VIP requires Mandap Zone
+MUST_BE_IN_ZONE,G069,,mandap,10.0,VIP requires Mandap Zone
+MUST_BE_IN_ZONE,G070,,mandap,10.0,VIP requires Mandap Zone
+PREFER_TOGETHER,G081,G082,,12.0,Friends prefer same table
+PREFER_TOGETHER,G083,G084,,12.0,Friends prefer same table
+PREFER_TOGETHER,G085,G086,,12.0,Friends prefer same table
+PREFER_TOGETHER,G087,G088,,12.0,Friends prefer same table
+PREFER_TOGETHER,G089,G090,,12.0,Friends prefer same table
+PREFER_TOGETHER,G091,G092,,12.0,Friends prefer same table
+PREFER_TOGETHER,G093,G094,,12.0,Friends prefer same table
+PREFER_TOGETHER,G095,G096,,12.0,Friends prefer same table
+PREFER_TOGETHER,G097,G098,,12.0,Friends prefer same table
+PREFER_TOGETHER,G099,G100,,12.0,Friends prefer same table
+PREFER_SEPARATE,G101,G102,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G103,G104,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G105,G106,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G107,G108,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G109,G110,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G111,G112,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G113,G114,,10.0,Mildly prefer separation
+PREFER_SEPARATE,G115,G116,,10.0,Mildly prefer separation
+PREFER_ZONE,G121,,quiet,8.0,Prefers quiet zone
+PREFER_ZONE,G122,,buffet,8.0,Prefers buffet zone
+PREFER_ZONE,G123,,mandap,8.0,Prefers mandap zone
+PREFER_ZONE,G124,,general,8.0,Prefers general zone
+PREFER_ZONE,G125,,quiet,8.0,Prefers quiet zone
+PREFER_ZONE,G126,,buffet,8.0,Prefers buffet zone
+PREFER_ZONE,G127,,mandap,8.0,Prefers mandap zone

@@ -1,0 +1,33 @@
+id,name,side,group,age_group,vip,dietary,notes
+G01,Aarav Sharma,bride,Sharma Immediate,adult,true,,Bride's brother
+G02,Meera Sharma,bride,Sharma Immediate,adult,true,,Sister-in-law
+G03,Dadi Kamala Sharma,bride,Sharma Elders,elder,true,Jain,Needs Mandap view
+G04,Nana Harish Verma,bride,Verma Elders,elder,false,Low-sodium,Near buffet
+G05,Nani Shanti Verma,bride,Verma Elders,elder,false,Low-sodium,With Nana Harish
+G06,Chacha Rajesh Sharma,bride,Sharma Uncles,adult,false,,
+G07,Chachi Sunita Sharma,bride,Sharma Uncles,adult,false,,
+G08,Bua Kavita Malhotra,bride,Malhotra Clan,adult,false,,Keep separate from Mama Suresh
+G09,Fufaji Vikram Malhotra,bride,Malhotra Clan,adult,false,,
+G10,Riya Sharma,bride,Bride Cousins,youth,false,,
+G11,Kabir Sharma,bride,Bride Cousins,youth,false,,
+G12,Ananya Verma,bride,Bride Cousins,youth,false,Vegan,
+G13,Diya Malhotra,bride,Bride Kids,child,false,,
+G14,Vihaan Sharma,bride,Bride Kids,child,false,,
+G15,Rohan Kapoor,groom,Kapoor Immediate,adult,true,,Groom's brother
+G16,Nisha Kapoor,groom,Kapoor Immediate,adult,true,,
+G17,Dada Mohan Kapoor,groom,Kapoor Elders,elder,true,Vegetarian,
+G18,Dadi Savitri Kapoor,groom,Kapoor Elders,elder,true,Vegetarian,
+G19,Mama Suresh Khanna,groom,Khanna Clan,adult,false,,Keep separate from Bua Kavita
+G20,Mami Priya Khanna,groom,Khanna Clan,adult,false,,
+G21,Tauji Ashok Kapoor,groom,Kapoor Uncles,elder,false,,
+G22,Taiji Geeta Kapoor,groom,Kapoor Uncles,elder,false,,
+G23,Arjun Kapoor,groom,Groom Cousins,youth,false,,
+G24,Siddharth Khanna,groom,Groom Cousins,youth,false,,
+G25,Tara Kapoor,groom,Groom Cousins,youth,false,,
+G26,Aryan Khanna,groom,Groom Kids,child,false,,
+G27,Dev Patel,mutual,College Crew,youth,false,,
+G28,Zoya Khan,mutual,College Crew,youth,false,Halal,
+G29,Ishaan Nair,mutual,College Crew,youth,false,,
+G30,Dr. Sanjay Mehta,mutual,Family Friends,elder,true,,Prefers quiet lounge
+G31,Mrs. Alka Mehta,mutual,Family Friends,elder,false,,
+G32,Neha Joshi,mutual,Work Friends,adult,false,Gluten-free,

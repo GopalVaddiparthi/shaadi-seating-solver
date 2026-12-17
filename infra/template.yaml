@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Shaadi Seating Solver - AWS Lambda, API Gateway, Function URL, and Step Functions Express Workflow
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 512
+    Architectures:
+      - x86_64
+  Api:
+    Cors:
+      AllowMethods: "'GET,POST,OPTIONS'"
+      AllowHeaders: "'Content-Type'"
+      AllowOrigin: "'*'"
+
+Resources:
+  SolverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: shaadi-seating-solver
+      CodeUri: ../src
+      Handler: shaadi_solver.handler.lambda_handler
+      Runtime: python3.12
+      Timeout: 30
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - "*"
+          AllowMethods:
+            - GET
+            - POST
+          AllowHeaders:
+            - Content-Type
+      Events:
+        HealthApi:
+          Type: Api
+          Properties:
+            Path: /health
+            Method: GET
+        DemoPresetApi:
+          Type: Api
+          Properties:
+            Path: /preset/demo
+            Method: GET
+        StressPresetApi:
+          Type: Api
+          Properties:
+            Path: /preset/stress400
+            Method: GET
+        SolveApi:
+          Type: Api
+          Properties:
+            Path: /solve
+            Method: POST
+
+  SeatingStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: shaadi-seating-workflow
+      Type: EXPRESS
+      DefinitionUri: statemachine/seating_workflow.asl.json
+      DefinitionSubstitutions:
+        SolverFunctionArn: !GetAtt SolverFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolverFunction
+
+Outputs:
+  ApiBaseUrl:
+    Description: API Gateway Prod stage base URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  FunctionUrl:
+    Description: Lambda Function URL endpoint
+    Value: !GetAtt SolverFunctionUrl.FunctionUrl
+  SolverFunctionArn:
+    Description: ARN of the Shaadi Seating Solver Lambda function
+    Value: !GetAtt SolverFunction.Arn
+  StateMachineArn:
+    Description: ARN of the Step Functions Express seating workflow
+    Value: !Ref SeatingStateMachine
