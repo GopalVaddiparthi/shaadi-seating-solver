@@ -20,10 +20,17 @@ import type {
 } from "./types/solver";
 
 function getDefaultApiUrl(): string {
+  const envUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL;
+  if (envUrl && envUrl.trim()) {
+    return envUrl.trim();
+  }
   if (typeof window !== "undefined") {
     const { hostname, origin } = window.location;
     if (hostname === "127.0.0.1" || hostname === "localhost") {
       return origin;
+    }
+    if (hostname.endsWith("amplifyapp.com")) {
+      return "https://gihs3k5uilrvyay7fw2oaznlwy0loiwk.lambda-url.ap-southeast-2.on.aws";
     }
     if (origin.startsWith("http")) {
       return origin;
@@ -182,6 +189,142 @@ export function App() {
     }
   }, [apiUrl, constraints, guests, tables]);
 
+  const [lateRsvpWave, setLateRsvpWave] = useState(0);
+
+  const handleLoadWinterWedding = useCallback(async () => {
+    const zonePlan: Table["zone"][] = [
+      ...Array(8).fill("mandap_front"),
+      ...Array(8).fill("bride_pavilion"),
+      ...Array(8).fill("groom_pavilion"),
+      ...Array(10).fill("buffet_zone"),
+      ...Array(8).fill("garden_lounge"),
+    ];
+    const nextTables: Table[] = zonePlan.map((zone, idx) => ({
+      id: `T${String(idx + 1).padStart(2, "0")}`,
+      name: `Table ${String(idx + 1).padStart(2, "0")}`,
+      capacity: 10,
+      zone,
+      warm: zone !== "garden_lounge",
+      wheelchair_accessible: zone === "buffet_zone" || zone === "mandap_front",
+    }));
+    const nextGuests: Guest[] = Array.from({ length: 400 }, (_, i) => {
+      const id = `G${String(i + 1).padStart(3, "0")}`;
+      const isGrandparent = i < 12;
+      const isWheelchair = i >= 12 && i < 20;
+      const isUncleA = i === 20;
+      const isUncleB = i === 21;
+      return {
+        id,
+        name: isUncleA
+          ? "Uncle Ramesh Sharma"
+          : isUncleB
+            ? "Uncle Suresh Verma"
+            : isGrandparent
+              ? `Grandparent ${i + 1}`
+              : isWheelchair
+                ? `Wheelchair Guest ${i - 11}`
+                : `Guest ${i + 1}`,
+        side: i % 2 === 0 ? "bride" : "groom",
+        group: `Family ${Math.floor(i / 6) + 1}`,
+        vip: isGrandparent,
+        wheelchair: isWheelchair,
+        avoid_draught: isGrandparent,
+        wants_warm: i < 350,
+      };
+    });
+    const nextRules: ConstraintRule[] = [
+      {
+        id: "R_UNCLES",
+        type: "must_separate",
+        guest_a: "G021",
+        guest_b: "G022",
+        weight: 100,
+        reason: "Keep Uncle Ramesh & Uncle Suresh at separate tables",
+      },
+    ];
+    setTables(nextTables);
+    setGuests(nextGuests);
+    setConstraints(nextRules);
+    setLateRsvpWave(0);
+    setStep(3);
+    setSolving(true);
+    setSolveError(null);
+    try {
+      const result = await solveSeatingApi(apiUrl, {
+        guests: nextGuests,
+        tables: nextTables,
+        constraints: nextRules,
+        same_group_bonus: 2.0,
+        vip_mandap_bonus: 5.0,
+        warm_preference_bonus: 8.0,
+        seed: 42,
+        auto_converge: true,
+        max_time_ms: 8000,
+        iterations: null,
+      });
+      setSolution(result);
+    } catch (err) {
+      setSolveError(err instanceof Error ? err.message : "Failed to solve winter wedding");
+    } finally {
+      setSolving(false);
+    }
+  }, [apiUrl]);
+
+  const handleLastMinuteRsvp = useCallback(async () => {
+    if (!solution) return;
+    const wave = lateRsvpWave + 1;
+    const prevMap: Record<string, string> = {};
+    for (const assign of solution.assignments) {
+      for (const g of assign.guests) {
+        prevMap[g.id] = assign.table_id;
+      }
+    }
+    const prefix = `LATE${wave}`;
+    const lateFamily: Guest[] = [
+      { id: `${prefix}_1`, name: `Dada Kapoor (RSVP #${wave})`, side: "bride", group: `LateKapoor_${wave}`, vip: true, avoid_draught: true, wants_warm: true },
+      { id: `${prefix}_2`, name: `Dadi Kapoor (RSVP #${wave})`, side: "bride", group: `LateKapoor_${wave}`, vip: true, wheelchair: true, avoid_draught: true, wants_warm: true },
+      { id: `${prefix}_3`, name: `Rohan Kapoor (RSVP #${wave})`, side: "bride", group: `LateKapoor_${wave}`, vip: false, wants_warm: true },
+      { id: `${prefix}_4`, name: `Meera Kapoor (RSVP #${wave})`, side: "bride", group: `LateKapoor_${wave}`, vip: false, wants_warm: true },
+      { id: `${prefix}_5`, name: `Aarav Kapoor (RSVP #${wave})`, side: "bride", group: `LateKapoor_${wave}`, vip: false },
+    ];
+    const lateRules: ConstraintRule[] = [2, 3, 4, 5].map((k) => ({
+      id: `R_${prefix}_${k}`,
+      type: "must_sit_together",
+      guest_a: `${prefix}_1`,
+      guest_b: `${prefix}_${k}`,
+      weight: 100,
+      reason: "Keep last-minute RSVP family seated together",
+    }));
+    const mergedGuests = [...guests, ...lateFamily];
+    const mergedRules = [...constraints, ...lateRules];
+    setGuests(mergedGuests);
+    setConstraints(mergedRules);
+    setLateRsvpWave(wave);
+    setSolving(true);
+    setSolveError(null);
+    try {
+      const result = await solveSeatingApi(apiUrl, {
+        guests: mergedGuests,
+        tables,
+        constraints: mergedRules,
+        same_group_bonus: 2.0,
+        vip_mandap_bonus: 5.0,
+        warm_preference_bonus: 8.0,
+        previous_assignments: prevMap,
+        churn_penalty: 25.0,
+        seed: 42 + wave,
+        auto_converge: true,
+        max_time_ms: 8000,
+        iterations: null,
+      });
+      setSolution(result);
+    } catch (err) {
+      setSolveError(err instanceof Error ? err.message : "Failed to adjust for late RSVP");
+    } finally {
+      setSolving(false);
+    }
+  }, [apiUrl, constraints, guests, lateRsvpWave, solution, tables]);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden text-charcoal">
       {showSplash && <IntroSplash onComplete={() => setShowSplash(false)} />}
@@ -195,6 +338,19 @@ export function App() {
         ruleCount={constraints.length}
         hasSolution={solution !== null}
       />
+      <div className="relative z-10 mx-auto mt-3 flex max-w-[1060px] flex-wrap items-center justify-between gap-2 px-4">
+        <span className="text-xs font-medium text-maroon/80">
+          Winter Wedding Mode: Warm/No-Draught Zones &bull; Wheelchair 2x Clearance &bull; Minimal-Churn Late RSVP
+        </span>
+        <button
+          type="button"
+          onClick={handleLoadWinterWedding}
+          disabled={solving}
+          className="cursor-pointer rounded-lg border border-gold bg-maroon px-3.5 py-1.5 text-xs font-bold text-gold-light shadow-sm transition hover:brightness-110 disabled:opacity-60"
+        >
+          Load &amp; Solve Winter Wedding (400 Guests)
+        </button>
+      </div>
 
       <main key={resetKey} className="relative z-10 mx-auto max-w-[1060px] px-4 py-6">
         <PageReveal pageKey={step}>
@@ -231,6 +387,7 @@ export function App() {
               error={solveError}
               solution={solution}
               onOptimize={handleOptimize}
+              onLastMinuteRsvp={handleLastMinuteRsvp}
               onSwapOrMoveGuest={handleSwapOrMoveGuest}
               onPrevStep={() => setStep(2)}
             />

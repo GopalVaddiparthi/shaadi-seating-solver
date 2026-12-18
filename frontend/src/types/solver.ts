@@ -54,6 +54,9 @@ export interface Guest {
   relation?: string;
   role?: string;
   vip: boolean;
+  wheelchair?: boolean;
+  avoid_draught?: boolean;
+  wants_warm?: boolean;
   dietary?: string | null;
   special_note?: string;
   notes?: string;
@@ -65,6 +68,8 @@ export interface Table {
   name: string;
   capacity: number;
   zone: ZoneType;
+  warm?: boolean;
+  wheelchair_accessible?: boolean;
 }
 
 export interface ConstraintRule {
@@ -83,6 +88,9 @@ export interface SolveRequest {
   constraints: ConstraintRule[];
   same_group_bonus: number;
   vip_mandap_bonus: number;
+  warm_preference_bonus?: number;
+  previous_assignments?: Record<string, string>;
+  churn_penalty?: number;
   seed: number;
   auto_converge: boolean;
   max_time_ms: number;
@@ -91,7 +99,7 @@ export interface SolveRequest {
 
 export interface ConstraintViolation {
   rule_id: string | null;
-  type: "must_separate" | "must_sit_together" | "zone_preference" | "fixed_table" | "capacity";
+  type: "must_separate" | "must_sit_together" | "zone_preference" | "fixed_table" | "capacity" | "draught_zone" | "wheelchair_access";
   severity: "hard" | "soft";
   guest_ids: string[];
   table_id: string | null;
@@ -103,6 +111,8 @@ export interface TableMetrics {
   capacity: number;
   utilization_pct: number;
   vip_count: number;
+  wheelchair_count?: number;
+  seat_units_used?: number;
   sides: Record<string, number>;
   affinity_score: number;
   hard_violations: number;
@@ -113,6 +123,8 @@ export interface TableAssignment {
   table_name: string;
   zone: ZoneType;
   capacity: number;
+  warm?: boolean;
+  wheelchair_accessible?: boolean;
   guests: Guest[];
   affinity_score: number;
   metrics: TableMetrics;
@@ -131,6 +143,9 @@ export interface SolveResponse {
   iterations_run: number;
   iterations_executed?: number;
   converged_reason?: string;
+  guests_shifted?: number;
+  warm_requests_met?: number;
+  warm_requests_total?: number;
   assignments: TableAssignment[];
   unassigned_guests: string[];
 }

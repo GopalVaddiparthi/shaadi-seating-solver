@@ -27,6 +27,7 @@ interface FloorPlanStepProps {
   error: string | null;
   solution: SolveResponse | null;
   onOptimize: () => void;
+  onLastMinuteRsvp?: () => void;
   onSwapOrMoveGuest: (
     sourceTableId: string,
     sourceGuestId: string,
@@ -42,6 +43,7 @@ export function FloorPlanStep({
   error,
   solution,
   onOptimize,
+  onLastMinuteRsvp,
   onSwapOrMoveGuest,
   onPrevStep,
 }: FloorPlanStepProps) {
@@ -77,6 +79,18 @@ export function FloorPlanStep({
           <CardCorners />
           <h2 className="font-display text-2xl font-bold text-maroon">Banquet Floor Plan</h2>
 
+          <div className="flex flex-wrap items-center gap-2.5">
+            {solution && onLastMinuteRsvp && (
+              <button
+                type="button"
+                onClick={onLastMinuteRsvp}
+                disabled={solving}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border-2 border-gold bg-ivory px-4 py-3 text-sm font-bold text-maroon shadow-sm transition hover:bg-gold/15 disabled:opacity-60"
+              >
+                <Users className="h-4 w-4" />
+                + Last-Minute Family RSVP
+              </button>
+            )}
           <button
             type="button"
             onClick={onOptimize}
@@ -95,6 +109,7 @@ export function FloorPlanStep({
               </>
             )}
           </button>
+          </div>
         </div>
       </ScrollReveal>
 
@@ -107,6 +122,32 @@ export function FloorPlanStep({
 
       {solution && (
         <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Hard Violations</div>
+              <div className={`mt-0.5 text-lg font-bold ${solution.hard_violations === 0 ? "text-emerald" : "text-crimson"}`}>
+                {solution.hard_violations} ({solution.status})
+              </div>
+            </div>
+            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Warm Tables Met</div>
+              <div className="mt-0.5 text-lg font-bold text-maroon">
+                {solution.warm_requests_met ?? 0} / {solution.warm_requests_total ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Guests Shifted</div>
+              <div className="mt-0.5 text-lg font-bold text-maroon">
+                {solution.guests_shifted ?? 0}
+              </div>
+            </div>
+            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
+              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Solve Latency</div>
+              <div className="mt-0.5 text-lg font-bold text-charcoal">
+                {(solution.solve_time_ms ?? 0).toFixed(1)} ms
+              </div>
+            </div>
+          </div>
           {/* Pre-Solve Conflict Diagnostics */}
           {(solution.conflict_explanations ?? []).length > 0 && (
             <div className="space-y-1.5 rounded-xl border-2 border-crimson/45 bg-crimson/10 p-4 text-xs text-crimson">
