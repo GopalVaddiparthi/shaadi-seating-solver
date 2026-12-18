@@ -3,7 +3,8 @@ frontend:
   phases:
     preBuild:
       commands:
-        - npm --prefix frontend ci
+        - rm -rf frontend/node_modules frontend/package-lock.json
+        - npm --prefix frontend install
     build:
       commands:
         - npm --prefix frontend run build
@@ -11,6 +12,3 @@ frontend:
     baseDirectory: frontend/dist
     files:
       - '**/*'
-  cache:
-    paths:
-      - frontend/node_modules/**/*
