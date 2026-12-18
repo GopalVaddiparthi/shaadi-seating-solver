@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/api/solverclient.ts","./src/components/floorplanstep.tsx","./src/components/guestsstep.tsx","./src/components/header.tsx","./src/components/rulesstep.tsx","./src/components/steppernav.tsx","./src/data/royalpreset.ts","./src/types/solver.ts"],"version":"5.9.3"}

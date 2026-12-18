@@ -1,323 +1,244 @@
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  Activity,
-  Download,
-  Flame,
-  LayoutGrid,
-  Play,
-  ShieldCheck,
-  Sparkles,
-  Users,
-} from "lucide-react";
-import {
-  checkHealth,
-  fetchDemoPreset,
-  fetchStress400Preset,
-  solveSeating,
-} from "./api";
-import { exportSeatingCsv } from "./csv";
-import { GuestManager } from "./components/GuestManager";
-import { HallMap } from "./components/HallMap";
-import { InsightsPanel } from "./components/InsightsPanel";
-import { RuleBuilder } from "./components/RuleBuilder";
+import { useCallback, useEffect, useState } from "react";
+import { solveSeatingApi } from "./api/solverClient";
+import { FloorPlanStep } from "./components/FloorPlanStep";
+import { GuestsStep } from "./components/GuestsStep";
+import { Header } from "./components/Header";
+import { RulesStep } from "./components/RulesStep";
+import { StepperNav, type StepId } from "./components/StepperNav";
+import { IntroSplash } from "./components/IntroSplash";
+import { PageReveal } from "./components/ScrollReveal";
+import { WeddingSideStages } from "./components/WeddingDecor";
+import { buildDefaultTables } from "./data/royalPreset";
+import { applyGuestSwapOrMove } from "./utils/floorPlanUtils";
+import { buildSmartZoneRules } from "./utils/semanticInsights";
 import type {
   ConstraintRule,
   Guest,
   SolveRequest,
   SolveResponse,
-  TableConfig,
-} from "./types";
+  Table,
+} from "./types/solver";
 
-type ActiveTab = "hall" | "guests" | "rules" | "insights";
+function getDefaultApiUrl(): string {
+  if (typeof window !== "undefined") {
+    const { hostname, origin } = window.location;
+    if (hostname === "127.0.0.1" || hostname === "localhost") {
+      return origin;
+    }
+    if (origin.startsWith("http")) {
+      return origin;
+    }
+  }
+  return "http://127.0.0.1:8000";
+}
 
-export const App: React.FC = () => {
-  const [health, setHealth] = useState<string>("Checking...");
-  const [healthOk, setHealthOk] = useState<boolean>(false);
+export function App() {
+  const [apiUrl] = useState(getDefaultApiUrl);
+  const [step, setStep] = useState<StepId>(1);
 
   const [guests, setGuests] = useState<Guest[]>([]);
-  const [tables, setTables] = useState<TableConfig[]>([]);
-  const [rules, setRules] = useState<ConstraintRule[]>([]);
-  const [seatsPerTable, setSeatsPerTable] = useState<number>(8);
-  const [timeBudgetMs, setTimeBudgetMs] = useState<number>(2500);
+  const [tables, setTables] = useState<Table[]>(() => buildDefaultTables());
+  const [constraints, setConstraints] = useState<ConstraintRule[]>([]);
 
+  const [solving, setSolving] = useState(false);
+  const [solveError, setSolveError] = useState<string | null>(null);
   const [solution, setSolution] = useState<SolveResponse | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("hall");
+  const [resetKey, setResetKey] = useState(0);
+  const [showSplash, setShowSplash] = useState(true);
 
-  const runSolve = useCallback(
-    async (
-      gList: Guest[],
-      tList: TableConfig[],
-      rList: ConstraintRule[],
-      seats: number,
-      budget: number
-    ) => {
-      if (gList.length === 0) {
-        setError("Add at least 1 guest before solving.");
-        return;
-      }
-      setLoading(true);
-      setError(null);
-      try {
-        const req: SolveRequest = {
-          guests: gList,
-          tables: tList,
-          seats_per_table: seats,
-          rules: rList,
-          time_budget_ms: budget,
-          seed: 42,
-        };
-        const res = await solveSeating(req);
-        setSolution(res);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to solve seating.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    []
-  );
-
-  const loadDemo = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const preset = await fetchDemoPreset();
-      setGuests(preset.guests);
-      setTables(preset.tables);
-      setRules(preset.rules);
-      setSeatsPerTable(preset.seats_per_table);
-      setTimeBudgetMs(preset.time_budget_ms);
-      const res = await solveSeating(preset);
-      setSolution(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load demo preset.");
-    } finally {
-      setLoading(false);
-    }
+  const handleClearAll = useCallback(() => {
+    setGuests([]);
+    setConstraints([]);
+    setSolution(null);
+    setSolveError(null);
+    setResetKey((k) => k + 1);
   }, []);
 
-  const loadStress400 = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const preset = await fetchStress400Preset();
-      setGuests(preset.guests);
-      setTables(preset.tables);
-      setRules(preset.rules);
-      setSeatsPerTable(preset.seats_per_table);
-      setTimeBudgetMs(preset.time_budget_ms);
-      const res = await solveSeating(preset);
-      setSolution(res);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load 400-guest preset.");
-    } finally {
-      setLoading(false);
-    }
+  const handleResetWorkspace = useCallback(() => {
+    setGuests([]);
+    setTables(buildDefaultTables());
+    setConstraints([]);
+    setSolution(null);
+    setSolveError(null);
+    setStep(1);
+    setResetKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
-    checkHealth()
-      .then((h) => {
-        setHealth(`${h.service} v${h.version}`);
-        setHealthOk(true);
-      })
-      .catch(() => {
-        setHealth("Backend Offline");
-        setHealthOk(false);
-      });
+    (window as unknown as Record<string, unknown>).__shaadiDemo = {
+      loadGuests: (nextGuests: Guest[]) => {
+        setGuests(nextGuests.slice(0, 400));
+        setSolution(null);
+        setSolveError(null);
+      },
+      addRule: (rule: ConstraintRule) => {
+        setConstraints((prev) => [rule, ...prev]);
+        setSolution(null);
+      },
+      setStep: (nextStep: StepId) => setStep(nextStep),
+      reset: handleResetWorkspace,
+    };
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__shaadiDemo;
+    };
+  }, [handleResetWorkspace]);
 
-    loadDemo();
-  }, [loadDemo]);
+  const handleAddGuest = useCallback((guest: Guest) => {
+    setGuests((prev) => (prev.length >= 400 ? prev : [guest, ...prev]));
+    setSolution(null);
+  }, []);
 
-  const handleExportCsv = () => {
-    if (!solution) return;
-    const csv = exportSeatingCsv(solution);
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "shaadi_seating_plan.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const handleRemoveGuest = useCallback((guestId: string) => {
+    setGuests((prev) => prev.filter((g) => g.id !== guestId));
+    setConstraints((prev) =>
+      prev.filter((r) => r.guest_a !== guestId && r.guest_b !== guestId)
+    );
+    setSolution(null);
+  }, []);
 
-  const totalSeats = solution
-    ? solution.assignments.reduce((sum, a) => sum + a.table.capacity, 0)
-    : tables.reduce((sum, t) => sum + t.capacity, 0);
+  const handleReplaceGuests = useCallback((nextGuests: Guest[]) => {
+    const capped = nextGuests.slice(0, 400);
+    const validIds = new Set(capped.map((g) => g.id));
+    setGuests(capped);
+    setConstraints((prev) =>
+      prev.filter(
+        (r) =>
+          validIds.has(r.guest_a) &&
+          (r.type === "zone_preference" || (r.guest_b ? validIds.has(r.guest_b) : false))
+      )
+    );
+    setSolution(null);
+  }, []);
+
+  const handleAddRule = useCallback((rule: ConstraintRule) => {
+    setConstraints((prev) => [rule, ...prev]);
+    setSolution(null);
+  }, []);
+
+  const handleAddRules = useCallback((newRules: ConstraintRule[]) => {
+    if (newRules.length === 0) return;
+    setConstraints((prev) => [...newRules, ...prev]);
+    setSolution(null);
+  }, []);
+
+  const handleAutoApplySmartRules = useCallback(() => {
+    const smartRules = buildSmartZoneRules(guests, tables, constraints);
+    if (smartRules.length > 0) {
+      setConstraints((prev) => [...smartRules, ...prev]);
+      setSolution(null);
+    }
+    return smartRules.length;
+  }, [constraints, guests, tables]);
+
+  const handleRemoveRule = useCallback((ruleId: string) => {
+    setConstraints((prev) => prev.filter((r) => r.id !== ruleId));
+    setSolution(null);
+  }, []);
+
+  const handleSwapOrMoveGuest = useCallback(
+    (
+      sourceTableId: string,
+      sourceGuestId: string,
+      targetTableId: string,
+      targetGuestId: string | null
+    ) => {
+      setSolution((prev) =>
+        prev
+          ? applyGuestSwapOrMove(
+              prev,
+              constraints,
+              sourceTableId,
+              sourceGuestId,
+              targetTableId,
+              targetGuestId
+            )
+          : prev
+      );
+    },
+    [constraints]
+  );
+
+  const handleOptimize = useCallback(async () => {
+    setSolving(true);
+    setSolveError(null);
+    try {
+      const payload: SolveRequest = {
+        guests,
+        tables,
+        constraints,
+        same_group_bonus: 2.0,
+        vip_mandap_bonus: 5.0,
+        seed: 42,
+        auto_converge: true,
+        max_time_ms: 8000,
+        iterations: null,
+      };
+      const result = await solveSeatingApi(apiUrl, payload);
+      setSolution(result);
+    } catch (err) {
+      setSolveError(err instanceof Error ? err.message : "Failed to optimize seating");
+    } finally {
+      setSolving(false);
+    }
+  }, [apiUrl, constraints, guests, tables]);
 
   return (
-    <div className="app-shell">
-      <header className="top-header">
-        <div>
-          <h1 className="brand-title">
-            Shaadi Seating Solver
-            <span className="status-pill">
-              <span className={`dot ${healthOk ? "dot-ok" : "dot-err"}`} />
-              {health}
-            </span>
-          </h1>
-          <p className="brand-subtitle">
-            Royal Banquet Constraint Optimizer &bull; O(1) Incremental Simulated Annealing
-          </p>
-        </div>
+    <div className="relative min-h-screen overflow-x-hidden text-charcoal">
+      {showSplash && <IntroSplash onComplete={() => setShowSplash(false)} />}
+      <WeddingSideStages activeStep={step} />
+      <Header onResetWorkspace={handleResetWorkspace} />
 
-        <div className="header-actions">
-          <button
-            type="button"
-            className="btn btn-outline-light"
-            disabled={loading}
-            onClick={loadDemo}
-          >
-            <Sparkles size={15} /> Demo (32)
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-light"
-            disabled={loading}
-            onClick={loadStress400}
-          >
-            <Flame size={15} /> Stress (400)
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-light"
-            disabled={!solution}
-            onClick={handleExportCsv}
-          >
-            <Download size={15} /> Export CSV
-          </button>
-          <button
-            type="button"
-            className="btn btn-gold"
-            disabled={loading}
-            onClick={() => runSolve(guests, tables, rules, seatsPerTable, timeBudgetMs)}
-          >
-            <Play size={15} /> {loading ? "Solving..." : "Solve Seating"}
-          </button>
-        </div>
-      </header>
+      <StepperNav
+        currentStep={step}
+        onStepChange={setStep}
+        guestCount={guests.length}
+        ruleCount={constraints.length}
+        hasSolution={solution !== null}
+      />
 
-      {error && <div className="alert-banner alert-error">{error}</div>}
+      <main key={resetKey} className="relative z-10 mx-auto max-w-[1060px] px-4 py-6">
+        <PageReveal pageKey={step}>
+          {step === 1 && (
+            <GuestsStep
+              guests={guests}
+              tables={tables}
+              onAddGuest={handleAddGuest}
+              onRemoveGuest={handleRemoveGuest}
+              onReplaceGuests={handleReplaceGuests}
+              onAutoApplySmartRules={handleAutoApplySmartRules}
+              onClearAll={handleClearAll}
+              onNextStep={() => setStep(2)}
+            />
+          )}
 
-      {solution?.status === "infeasible_hard" && (
-        <div className="alert-banner alert-warn">
-          Hard constraint conflict detected ({solution.metrics.hard_violations} violated).
-          Review the <strong>Insights &amp; Audit</strong> tab to resolve conflicting rules.
-        </div>
-      )}
+          {step === 2 && (
+            <RulesStep
+              guests={guests}
+              constraints={constraints}
+              onAddRule={handleAddRule}
+              onAddRules={handleAddRules}
+              onAutoApplySmartRules={handleAutoApplySmartRules}
+              onRemoveRule={handleRemoveRule}
+              onPrevStep={() => setStep(1)}
+              onNextStep={() => setStep(3)}
+            />
+          )}
 
-      <section className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-label">Solver Status</div>
-          <div className="metric-value">
-            {solution ? solution.status.toUpperCase() : "READY"}
-          </div>
-          <div className="metric-sub">
-            Score: {solution ? solution.metrics.total_score : "—"}
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-label">Hard Violations</div>
-          <div className="metric-value">
-            {solution
-              ? `${solution.metrics.hard_violations} / ${solution.metrics.hard_total}`
-              : "—"}
-          </div>
-          <div className="metric-sub">Zero-tolerance constraints</div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-label">Soft Satisfaction</div>
-          <div className="metric-value">
-            {solution ? `${solution.metrics.soft_satisfaction_pct}%` : "—"}
-          </div>
-          <div className="metric-sub">
-            {solution
-              ? `${solution.metrics.soft_satisfied} / ${solution.metrics.soft_total} preferences`
-              : "Preferences met"}
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-label">Solve Latency</div>
-          <div className="metric-value">
-            {solution ? `${solution.metrics.elapsed_ms} ms` : "—"}
-          </div>
-          <div className="metric-sub">
-            {solution
-              ? `${solution.metrics.iterations.toLocaleString()} iters (${solution.metrics.restarts} restarts)`
-              : "Adaptive SA"}
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-label">Guests &amp; Capacity</div>
-          <div className="metric-value">
-            {guests.length} / {totalSeats || guests.length}
-          </div>
-          <div className="metric-sub">
-            {solution ? `${solution.assignments.length} tables` : `${tables.length} tables`}
-          </div>
-        </div>
-      </section>
-
-      <nav className="tab-bar">
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "hall" ? "active" : ""}`}
-          onClick={() => setActiveTab("hall")}
-        >
-          <LayoutGrid size={16} /> Hall Floor Plan
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "guests" ? "active" : ""}`}
-          onClick={() => setActiveTab("guests")}
-        >
-          <Users size={16} /> Guests ({guests.length})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "rules" ? "active" : ""}`}
-          onClick={() => setActiveTab("rules")}
-        >
-          <ShieldCheck size={16} /> Rules ({rules.length})
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "insights" ? "active" : ""}`}
-          onClick={() => setActiveTab("insights")}
-        >
-          <Activity size={16} /> Insights &amp; Audit
-        </button>
-      </nav>
-
-      {activeTab === "hall" && <HallMap solution={solution} />}
-      {activeTab === "guests" && (
-        <GuestManager
-          guests={guests}
-          onChange={(updated) => {
-            setGuests(updated);
-            // Clear custom tables if capacity is exceeded so backend auto-generates balanced tables
-            if (updated.length > tables.reduce((s, t) => s + t.capacity, 0)) {
-              setTables([]);
-            }
-          }}
-          onError={setError}
-        />
-      )}
-      {activeTab === "rules" && (
-        <RuleBuilder
-          guests={guests}
-          rules={rules}
-          onChange={setRules}
-          onError={setError}
-        />
-      )}
-      {activeTab === "insights" && <InsightsPanel solution={solution} />}
+          {step === 3 && (
+            <FloorPlanStep
+              guestCount={guests.length}
+              solving={solving}
+              error={solveError}
+              solution={solution}
+              onOptimize={handleOptimize}
+              onSwapOrMoveGuest={handleSwapOrMoveGuest}
+              onPrevStep={() => setStep(2)}
+            />
+          )}
+        </PageReveal>
+      </main>
     </div>
   );
-};
+}
+
+export default App;
