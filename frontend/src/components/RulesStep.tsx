@@ -368,6 +368,7 @@ export function RulesStep({
         "target zone",
       ]);
       const g2NameCol = findCol(["guest b name", "guest 2 name"]);
+      const zoneCol = findCol(["target zone", "zone", "guest 2 or zone"]);
       const prioCol = findCol(["priority", "weight"]);
       const reasonCol = findCol(["reason", "note", "notes", "relation"]);
 
@@ -397,6 +398,7 @@ export function RulesStep({
         const rawG1Name = g1NameCol >= 0 ? (cols[g1NameCol] ?? "") : "";
         const rawG2 = cols[g2IdCol >= 0 ? g2IdCol : 2] ?? "";
         const rawG2Name = g2NameCol >= 0 ? (cols[g2NameCol] ?? "") : "";
+        const rawZone = zoneCol >= 0 ? (cols[zoneCol] ?? "") : "";
         const rawPrio = prioCol >= 0 ? (cols[prioCol] ?? "") : "";
         const rawReason = reasonCol >= 0 ? (cols[reasonCol] ?? "") : "";
 
@@ -412,7 +414,7 @@ export function RulesStep({
         const note = rawReason.trim() || null;
 
         if (cond === "zone_preference") {
-          const z = parseZoneName(rawG2) ?? parseZoneName(rawG2Name);
+          const z = parseZoneName(rawZone) ?? parseZoneName(rawG2) ?? parseZoneName(rawG2Name);
           if (!z) {
             skipped += 1;
             return;
