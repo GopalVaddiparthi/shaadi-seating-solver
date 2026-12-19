@@ -122,32 +122,6 @@ export function FloorPlanStep({
 
       {solution && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
-              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Hard Violations</div>
-              <div className={`mt-0.5 text-lg font-bold ${solution.hard_violations === 0 ? "text-emerald" : "text-crimson"}`}>
-                {solution.hard_violations} ({solution.status})
-              </div>
-            </div>
-            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
-              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Warm Tables Met</div>
-              <div className="mt-0.5 text-lg font-bold text-maroon">
-                {solution.warm_requests_met ?? 0} / {solution.warm_requests_total ?? 0}
-              </div>
-            </div>
-            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
-              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Guests Shifted</div>
-              <div className="mt-0.5 text-lg font-bold text-maroon">
-                {solution.guests_shifted ?? 0}
-              </div>
-            </div>
-            <div className="rounded-xl border border-gold/45 bg-ivory-card p-3 shadow-sm">
-              <div className="text-[11px] font-semibold uppercase text-charcoal/60">Solve Latency</div>
-              <div className="mt-0.5 text-lg font-bold text-charcoal">
-                {(solution.solve_time_ms ?? 0).toFixed(1)} ms
-              </div>
-            </div>
-          </div>
           {/* Pre-Solve Conflict Diagnostics */}
           {(solution.conflict_explanations ?? []).length > 0 && (
             <div className="space-y-1.5 rounded-xl border-2 border-crimson/45 bg-crimson/10 p-4 text-xs text-crimson">
@@ -243,6 +217,22 @@ export function FloorPlanStep({
                       {(solution.solve_time_ms ?? 0).toFixed(1)} ms
                     </span>
                   </div>
+                  {(solution.warm_requests_total ?? 0) > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-charcoal/70">Warm Tables:</span>
+                      <span className="font-bold text-maroon">
+                        {solution.warm_requests_met ?? 0}/{solution.warm_requests_total ?? 0}
+                      </span>
+                    </div>
+                  )}
+                  {(solution.guests_shifted ?? 0) > 0 && (
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-charcoal/70">Guests Shifted:</span>
+                      <span className="font-bold text-maroon">
+                        {solution.guests_shifted ?? 0}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

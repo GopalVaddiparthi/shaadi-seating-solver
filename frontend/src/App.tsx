@@ -297,6 +297,21 @@ export function App() {
     }));
     const mergedGuests = [...guests, ...lateFamily];
     const mergedRules = [...constraints, ...lateRules];
+    const seatsNeeded = mergedGuests.reduce((acc, g) => acc + (g.wheelchair ? 2 : 1), 0);
+    const nextTables = [...tables];
+    while (nextTables.reduce((acc, t) => acc + t.capacity, 0) < seatsNeeded) {
+      const idx = nextTables.length + 1;
+      const tid = `T${String(idx).padStart(2, "0")}`;
+      nextTables.push({
+        id: tid,
+        name: `Reserve Table ${String(idx).padStart(2, "0")}`,
+        capacity: 10,
+        zone: "buffet_zone",
+        warm: true,
+        wheelchair_accessible: true,
+      });
+    }
+    setTables(nextTables);
     setGuests(mergedGuests);
     setConstraints(mergedRules);
     setLateRsvpWave(wave);
@@ -305,7 +320,7 @@ export function App() {
     try {
       const result = await solveSeatingApi(apiUrl, {
         guests: mergedGuests,
-        tables,
+        tables: nextTables,
         constraints: mergedRules,
         same_group_bonus: 2.0,
         vip_mandap_bonus: 5.0,
